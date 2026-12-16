@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Educa · Ingresar</title>
+<link rel="stylesheet" href="css/estilos.css?v=1">
+<script src="js/config.js?v=1"></script>
+</head>
+<body>
+<div class="ingreso">
+  <div class="tarjeta">
+    <div class="mk"><div class="ic">◆</div><h1>Educa</h1></div>
+    <p class="sub">Inscripciones y control de pagos</p>
+
+    <form id="formIngreso">
+      <label class="rot" for="dni">DNI</label>
+      <input id="dni" inputmode="numeric" maxlength="8" autocomplete="username" placeholder="8 dígitos" required>
+
+      <label class="rot" for="clave">Contraseña</label>
+      <input id="clave" type="password" autocomplete="current-password" required>
+
+      <div id="error"></div>
+      <button class="sig" id="btn" style="width:100%;margin-top:18px">Ingresar</button>
+    </form>
+
+    <p class="mini" style="margin-top:18px;text-align:center">
+      ¿Olvidaste tu contraseña? No se recupera: Sistemas te genera una nueva.</p>
+  </div>
+</div>
+
+<script type="module">
+import { ingresar, perfilActual } from "./js/auth.js?v=1";
+
+/* Si ya hay sesión, no hace falta volver a entrar */
+perfilActual().then(p => { if (p) location.replace("app.html"); });
+
+const err = document.getElementById("error");
+document.getElementById("formIngreso").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("btn");
+  btn.disabled = true; btn.textContent = "Entrando…"; err.innerHTML = "";
+
+  const r = await ingresar(document.getElementById("dni").value,
+                           document.getElementById("clave").value);
+  if (r.ok) { location.replace("app.html"); return; }
+
+  err.innerHTML = '<div class="aviso r" style="margin-bottom:0">' + r.error + '</div>';
+  btn.disabled = false; btn.textContent = "Ingresar";
+};
+</script>
+</body>
+</html>

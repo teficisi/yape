@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Educa · Inscripciones y Yapes</title>
+<link rel="stylesheet" href="css/estilos.css?v=1">
+<script src="js/config.js?v=1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<header class="barra">
+  <div class="mk"><div class="ic">◆</div>
+    <div><b>Educa</b><span>Corporación Peruana en Ciencias de la Educación</span></div></div>
+  <div class="tabs">
+    <button id="tabIns" class="on">INSCRIPCIONES</button>
+    <button id="tabYap">YAPES AUTOMATE</button>
+  </div>
+  <div class="quien"><span id="quien">…</span><button id="salir">Salir</button></div>
+</header>
+
+<div id="vista"></div>
+
+<script type="module">
+import { exigirSesion, salir } from "./js/auth.js?v=1";
+import * as inscripcion from "./js/inscripcion.js?v=1";
+import * as lector from "./js/lector.js?v=1";
+
+const vista = document.getElementById("vista");
+let actual = null, perfil = null;
+
+async function ver(cual) {
+  if (actual === cual) return;
+  if (actual === "ins") inscripcion.desmontar();
+  if (actual === "yap") lector.desmontar();
+  actual = cual;
+
+  document.getElementById("tabIns").classList.toggle("on", cual === "ins");
+  document.getElementById("tabYap").classList.toggle("on", cual === "yap");
+  location.hash = cual === "yap" ? "#yapes" : "#inscripciones";
+
+  if (cual === "yap") { vista.className = "yap"; lector.montar(vista); }
+  else { vista.className = ""; await inscripcion.montar(vista, perfil); }
+}
+
+document.getElementById("tabIns").onclick = () => ver("ins");
+document.getElementById("tabYap").onclick = () => ver("yap");
+document.getElementById("salir").onclick = () => salir();
+addEventListener("hashchange", () => ver(location.hash === "#yapes" ? "yap" : "ins"));
+
+(async () => {
+  perfil = await exigirSesion();
+  if (!perfil) return;
+  document.getElementById("quien").textContent =
+    perfil.nombres + " · " + perfil.rol;
+  ver(location.hash === "#yapes" ? "yap" : "ins");
+})();
+</script>
+</body>
+</html>
