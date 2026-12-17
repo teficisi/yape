@@ -2,7 +2,7 @@
    datos.js — Todo lo que habla con Supabase
    ============================================================ */
 
-import { sb } from "./auth.js";
+import { sb } from "./auth.js?v=202612171216";
 
 export const ZONA = "-05:00";   /* Lima. Perú no cambia de hora. */
 
@@ -11,7 +11,7 @@ export const ZONA = "-05:00";   /* Lima. Perú no cambia de hora. */
    ------------------------------------------------------------ */
 export async function listarCursos() {
   const { data, error } = await sb
-    .from("cursos").select("*").eq("activo", true).order("id");
+    .from("cursos").select("*").eq("activo", true).order("precio").order("id");
   if (error) { console.error("listarCursos", error); return []; }
   return data || [];
 }
@@ -19,6 +19,20 @@ export async function listarCursos() {
 /* ------------------------------------------------------------
    El lector: las notificaciones que mandó Automate
    ------------------------------------------------------------ */
+/* Los asesores que pueden quedar como dueños de una venta.
+   Viven en su propia tabla `asesores`: un nombre y nada más. No
+   son usuarios del sistema ni tienen rol, así que dar de alta uno
+   es insertar una fila. */
+export async function listarAsesores() {
+  const { data, error } = await sb
+    .from("asesores")
+    .select("id, nombre")
+    .eq("activo", true)
+    .order("nombre");
+  if (error) { console.error("listarAsesores", error); return []; }
+  return data || [];
+}
+
 export async function listarYapes(limite, marca) {
   let q = sb.from("v_yapes").select("*");
   if (marca) q = q.eq("marca", marca);
