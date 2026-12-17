@@ -24,6 +24,15 @@ window.CONFIG = {
      la misma captura. 0 = idénticas. 5 aguanta recorte y recompresión. */
   DISTANCIA_HUELLA: 5,
 
+  /* Las cuentas de Yape que alimentan el lector. Cada una tiene su
+     celular con su propio Automate y su propia lector_clave.
+     Agregar una tercera es agregar un renglon aqui mas una fila en
+     la tabla `cuentas` de Supabase. La web se acomoda sola. */
+  LECTORES: [
+    { marca: "EDUCA", etiqueta: "YAPE EDUCA", telefono: "919739851" },
+    { marca: "IPSE",  etiqueta: "YAPE IPSE",  telefono: "916371126" }
+  ],
+
   SEDES: [
     "Sede Los Olivos – Jr. César Vallejo 881",
     "Sede Los Olivos – Alfredo Mendiola 6315"
