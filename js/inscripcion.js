@@ -11,7 +11,7 @@ import { listarCursos, listarAsesores, crearInscripcion, asociarComprobante,
 import { boletaHTML, descargarPDF } from "./pdf.js?v=202612171216";
 
 const SIN_ASESOR = "— Sin asesor (queda a mi nombre) —";
-let ASESORES = [];          /* se llena desde la tabla perfiles */
+let ASESORES = [];          /* se llena desde la tabla asesores */
 let CURSOS = [];
 let yo = null;
 
@@ -188,12 +188,9 @@ function paso4() {
     <div class="mini" style="margin:3px 0 9px">Si el alumno vino a sede o el asesor no pudo inscribirlo, asígnale la venta.</div>
     <select id="f_asesor">
       <option ${E.asesor === SIN_ASESOR ? "selected" : ""}>${SIN_ASESOR}</option>
-      ${ASESORES.map(a => {
-        const n = (a.nombres + " " + (a.apellidos || "")).trim();
-        return `<option ${E.asesor === n ? "selected" : ""}>${esc(n)}</option>`;
-      }).join("")}
+      ${ASESORES.map(a => `<option ${E.asesor === a.nombre ? "selected" : ""}>${esc(a.nombre)}</option>`).join("")}
     </select>
-    ${ASESORES.length ? "" : `<div class="mini" style="margin-top:6px">No se pudo leer la lista de asesores.</div>`}</div>
+    ${ASESORES.length ? "" : `<div class="mini" style="margin-top:6px">No hay asesores cargados.</div>`}</div>
   <div class="bloque" style="display:flex;gap:15px;align-items:center;flex-wrap:wrap">
     <div><div class="mini">📦 MÓDULOS</div><b>${c.modulos} módulos seleccionados</b>
       <div class="mini">Precio por módulo <b style="color:var(--azul)">S/. ${pm.toFixed(2)}</b></div></div>
