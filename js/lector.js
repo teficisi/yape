@@ -8,12 +8,19 @@
 import { listarYapes, escucharYapes, soles, fechaHora, esc } from "./datos.js";
 
 let desconectar = null;
+let marcaActual = null;
 
-export function montar(caja) {
+/* `marca` es la institucion cuya cuenta de Yape se quiere ver
+   ("EDUCA", "IPSE"...). Sin marca, muestra todas. */
+export function montar(caja, marca) {
+  marcaActual = marca || null;
+  const lec = (window.CONFIG.LECTORES || []).find(l => l.marca === marcaActual);
   caja.innerHTML = `
     <div class="lcab">
-      <div><h2>Notificaciones de Yape</h2>
-        <p class="mini">Lo que el celular va leyendo y manda Automate. Esta pantalla solo muestra.</p></div>
+      <div><h2>Notificaciones de Yape${marcaActual ? " · " + esc(marcaActual) : ""}</h2>
+        <p class="mini">${lec
+          ? "Cuenta " + esc(lec.telefono) + ". Lo que ese celular va leyendo y manda Automate."
+          : "Lo que el celular va leyendo y manda Automate."} Esta pantalla solo muestra.</p></div>
       <div class="vivo"><i></i>En vivo</div>
     </div>
     <div class="kpis" id="kpis"></div>
@@ -29,10 +36,11 @@ export function montar(caja) {
 
 export function desmontar() {
   if (desconectar) { desconectar(); desconectar = null; }
+  marcaActual = null;
 }
 
 async function refrescar() {
-  const r = await listarYapes(200);
+  const r = await listarYapes(200, marcaActual);
   const kpis = document.getElementById("kpis");
   const lista = document.getElementById("listaYapes");
   if (!kpis || !lista) return;
@@ -75,5 +83,6 @@ async function refrescar() {
                        (y.aplicado_alumno ? " · " + esc(y.aplicado_alumno) : "") : ""}</div>
       ${y.texto ? `<pre>${esc(y.texto)}</pre>` : ""}
     </div>`).join("")
-    : `<div class="vacio">Todavía no ha llegado ninguna notificación.</div>`;
+    : `<div class="vacio">Todavía no ha llegado ninguna notificación${
+         marcaActual ? " de " + esc(marcaActual) : ""}.</div>`;
 }
