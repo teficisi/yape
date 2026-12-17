@@ -19,9 +19,10 @@ export async function listarCursos() {
 /* ------------------------------------------------------------
    El lector: las notificaciones que mandó Automate
    ------------------------------------------------------------ */
-export async function listarYapes(limite) {
-  const { data, error } = await sb
-    .from("v_yapes").select("*")
+export async function listarYapes(limite, marca) {
+  let q = sb.from("v_yapes").select("*");
+  if (marca) q = q.eq("marca", marca);
+  const { data, error } = await q
     .order("ocurrido_en", { ascending: false })
     .limit(limite || 200);
   if (error) { console.error("listarYapes", error); return { error: error.message, filas: [] }; }
