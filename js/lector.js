@@ -5,7 +5,7 @@
    del comprobante, no una persona.
    ============================================================ */
 
-import { listarYapes, escucharYapes, soles, fechaHora, esc } from "./datos.js";
+import { listarYapes, escucharYapes, soles, fechaHora, esc } from "./datos.js?v=202612171216";
 
 let desconectar = null;
 let marcaActual = null;
