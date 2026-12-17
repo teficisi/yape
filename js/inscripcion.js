@@ -5,25 +5,29 @@
    es la función asociar_comprobante en Postgres.
    ============================================================ */
 
-import { listarCursos, crearInscripcion, asociarComprobante,
+import { listarCursos, listarAsesores, crearInscripcion, asociarComprobante,
          huellaDeImagen, leerArchivo, leerTextoYape,
-         soles, esc } from "./datos.js";
-import { boletaHTML, descargarPDF } from "./pdf.js";
+         soles, esc } from "./datos.js?v=202612171216";
+import { boletaHTML, descargarPDF } from "./pdf.js?v=202612171216";
 
-const ASESORES = ["— Sin asesor (queda a mi nombre) —"];
+const SIN_ASESOR = "— Sin asesor (queda a mi nombre) —";
+let ASESORES = [];          /* se llena desde la tabla perfiles */
 let CURSOS = [];
 let yo = null;
 
-const E = {
-  paso: 1, doc: "DNI Peruano", dni: "", nombres: "", apellidos: "", sexo: "", fnac: "",
-  celular: "", correo: "", origen: "Otro", cual: "",
-  dep: "", prov: "", dist: "", ciudad: "", dir: "",
-  modalidad: "Presencial", sede: 1, curso: null, moduloInicio: "M1", precios: {},
-  asesor: ASESORES[0], marca: "EDUCA", comprobante: "Boleta", metodo: "Yape",
-  forma: "Adelanto / libre", modAdelanto: "", montoAhora: "", enlace: "",
-  estado: "Activo", archivo: null, huella: null, verif: null,
-  inscripcionId: null, guardada: false
-};
+function estadoInicial() {
+  return {
+    paso: 1, doc: "DNI Peruano", dni: "", nombres: "", apellidos: "", sexo: "", fnac: "",
+    celular: "", correo: "", origen: "Otro", cual: "",
+    dep: "", prov: "", dist: "", ciudad: "", dir: "",
+    modalidad: "Presencial", sede: 1, curso: null, moduloInicio: "M1", precios: {},
+    asesor: SIN_ASESOR, marca: "EDUCA", comprobante: "Boleta", metodo: "Yape",
+    forma: "Adelanto / libre", modAdelanto: "", montoAhora: "", enlace: "",
+    estado: "Activo", archivo: null, huella: null, verif: null,
+    inscripcionId: null, guardada: false
+  };
+}
+const E = estadoInicial();
 
 const PASOS = [["Alumno","Tus datos personales"],["Ubicación","Tu dirección actual"],
   ["Curso","Elige tu carrera y horario"],["Pago","Forma de pago y comprobante"],
@@ -63,6 +67,7 @@ export async function montar(caja, perfil) {
     <input type="file" id="archivo" accept="image/*" hidden>`;
 
   if (!CURSOS.length) CURSOS = await listarCursos();
+  if (!ASESORES.length) ASESORES = await listarAsesores();
   $("siguiente").onclick = avanzar;
   $("volver").onclick = () => { if (E.paso > 1) { E.paso--; render(); } };
   $("verPdf").onclick = () => {
@@ -98,7 +103,9 @@ function pintarCab() {
     (ins ? `<div class="insignia ${v}">${ins}</div>` : "");
   $("pts").innerHTML = PASOS.map((_, i) => `<i class="${i + 1 === E.paso ? "on" : ""}"></i>`).join("");
   $("volver").style.visibility = E.paso === 1 ? "hidden" : "visible";
-  $("siguiente").textContent = E.paso < 5 ? "Siguiente: " + PASOS[E.paso][0] + " →" : "Confirmar inscripción";
+  $("siguiente").textContent = E.paso < 5
+    ? "Siguiente: " + PASOS[E.paso][0] + " →"
+    : (E.guardada ? "➕ Registrar otra inscripción" : "Confirmar inscripción");
 }
 function pintarBoleta() { $("doc").innerHTML = boletaHTML(E, cursoSel(), totalCurso()); }
 
@@ -179,7 +186,14 @@ function paso4() {
   return `
   <div class="bloque"><b style="font-size:13.5px">👤 Asesor de la venta <span class="mini">(opcional)</span></b>
     <div class="mini" style="margin:3px 0 9px">Si el alumno vino a sede o el asesor no pudo inscribirlo, asígnale la venta.</div>
-    <input id="f_asesor" value="${esc(E.asesor)}"></div>
+    <select id="f_asesor">
+      <option ${E.asesor === SIN_ASESOR ? "selected" : ""}>${SIN_ASESOR}</option>
+      ${ASESORES.map(a => {
+        const n = (a.nombres + " " + (a.apellidos || "")).trim();
+        return `<option ${E.asesor === n ? "selected" : ""}>${esc(n)}</option>`;
+      }).join("")}
+    </select>
+    ${ASESORES.length ? "" : `<div class="mini" style="margin-top:6px">No se pudo leer la lista de asesores.</div>`}</div>
   <div class="bloque" style="display:flex;gap:15px;align-items:center;flex-wrap:wrap">
     <div><div class="mini">📦 MÓDULOS</div><b>${c.modulos} módulos seleccionados</b>
       <div class="mini">Precio por módulo <b style="color:var(--azul)">S/. ${pm.toFixed(2)}</b></div></div>
@@ -257,7 +271,9 @@ function paso5() {
     ${filas.map(([k, v2]) => `<tr><td class="mini">${esc(k)}</td><td>${esc(v2)}</td></tr>`).join("")}</table></div>
   ${E.archivo ? `<div class="bloque"><b style="font-size:13.5px">Comprobante adjunto</b>
     <img src="${E.archivo}" alt="Comprobante" class="vistaCap"></div>` : ""}
-  ${E.guardada ? `<div class="aviso v">Inscripción guardada en la base.</div>` : ""}`;
+  ${E.guardada ? `<div class="aviso v"><b>Inscripción guardada en la base.</b>
+    <div style="margin-top:4px">Descarga la boleta con el botón de la derecha si la necesitas.
+    Cuando termines, pulsa <b>Registrar otra inscripción</b> abajo para empezar una nueva.</div></div>` : ""}`;
 }
 
 /* ---------------- comprobante ---------------- */
@@ -343,12 +359,16 @@ function enlazar() {
   document.querySelectorAll(".curso").forEach(d => d.onclick = () => {
     E.curso = d.dataset.c; E.moduloInicio = "M1"; E.precios = {}; render(); });
   ["dni","nombres","apellidos","celular","correo","cual","dep","prov","dist","ciudad",
-   "dir","enlace","montoAhora","asesor"].forEach(k => {
+   "dir","enlace","montoAhora"].forEach(k => {
     const e = $("f_" + k);
-    if (e) e.oninput = () => { E[k] = e.value; if (["dni","nombres","apellidos"].includes(k)) pintarBoleta(); };
+    if (e) e.oninput = () => {
+      E[k] = e.value; limpiarError(e);
+      if (["dni","nombres","apellidos"].includes(k)) pintarBoleta();
+    };
   });
-  ["sexo","fnac","origen","modAdelanto"].forEach(k => {
-    const e = $("f_" + k); if (e) e.onchange = () => { E[k] = e.value; };
+  ["sexo","fnac","origen","modAdelanto","asesor"].forEach(k => {
+    const e = $("f_" + k);
+    if (e) e.onchange = () => { E[k] = e.value; limpiarError(e); };
   });
   document.querySelectorAll(".pmod").forEach(i => i.onchange = () => {
     E.precios[i.dataset.m] = Number(i.value) || 0; render(); });
@@ -361,10 +381,70 @@ function enlazar() {
     catch (_) { aviso("Tu navegador no dejó copiar."); } });
 }
 
+/* ---------------- validación ----------------
+   Los campos marcados con * en la pantalla son los que se exigen
+   aquí. Nada de seguir con el formulario a medio llenar: lo que
+   falte se pinta en rojo y el foco salta al primero. */
+const OBLIGATORIOS = {
+  1: [["dni", "Número de documento"], ["nombres", "Nombres"], ["apellidos", "Apellidos"],
+      ["sexo", "Sexo"], ["fnac", "Fecha de nacimiento"], ["celular", "Celular / WhatsApp"],
+      ["correo", "Correo personal"], ["cual", "¿Cuál? (origen de la venta)"]],
+  2: [["dep", "Departamento"], ["prov", "Provincia"], ["dist", "Distrito"],
+      ["dir", "Dirección completa"]]
+};
+
+function marcarError(k) {
+  const e = $("f_" + k);
+  if (!e) return;
+  e.style.borderColor = "#d93025";
+  e.style.background = "#fff5f5";
+}
+function limpiarError(e) {
+  if (!e) return;
+  e.style.borderColor = "";
+  e.style.background = "";
+}
+
+/* Devuelve el primer problema del paso, o null si está todo bien. */
+function revisarPaso(n) {
+  for (const [k, rotulo] of (OBLIGATORIOS[n] || [])) {
+    if (!String(E[k] ?? "").trim()) return [k, "Falta completar: " + rotulo + "."];
+  }
+  if (n === 1) {
+    if (E.doc === "DNI Peruano" && !/^[0-9]{8}$/.test(E.dni))
+      return ["dni", "El DNI debe tener 8 dígitos."];
+    if (E.doc !== "DNI Peruano" && E.dni.trim().length < 6)
+      return ["dni", "El número de documento es muy corto."];
+    if (!/^[0-9]{9}$/.test(E.celular.replace(/\s/g, "")))
+      return ["celular", "El celular debe tener 9 dígitos."];
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(E.correo.trim()))
+      return ["correo", "Ese correo no tiene un formato válido."];
+  }
+  if (n === 3 && !E.curso) return [null, "Elige un curso para continuar."];
+  return null;
+}
+
+/* Deja el asistente como recién abierto, para la siguiente venta. */
+function reiniciar() {
+  Object.assign(E, estadoInicial());
+  render();
+  aviso("Listo para la siguiente inscripción.", "v");
+}
+
 async function avanzar() {
-  if (E.paso === 1 && !/^[0-9]{8}$/.test(E.dni)) return aviso("El DNI debe tener 8 dígitos.");
-  if (E.paso === 3 && !E.curso) return aviso("Elige un curso para continuar.");
-  if (E.paso < 5) { E.paso++; render(); return; }
+  if (E.paso < 5) {
+    const problema = revisarPaso(E.paso);
+    if (problema) {
+      const [campo, mensaje] = problema;
+      if (campo) { marcarError(campo); const e = $("f_" + campo); if (e) e.focus(); }
+      return aviso(mensaje);
+    }
+    E.paso++; render(); return;
+  }
+
+  /* Paso 5: si ya se guardó, el botón arranca una inscripción nueva. */
+  if (E.guardada) return reiniciar();
+
   if (!E.inscripcionId) {
     const r = await guardarInscripcion();
     if (r.error) return aviso(r.error);
