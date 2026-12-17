@@ -13,10 +13,7 @@
 <header class="barra">
   <div class="mk"><div class="ic">◆</div>
     <div><b>Educa</b><span>Corporación Peruana en Ciencias de la Educación</span></div></div>
-  <div class="tabs">
-    <button id="tabIns" class="on">INSCRIPCIONES</button>
-    <button id="tabYap">YAPES AUTOMATE</button>
-  </div>
+  <div class="tabs" id="tabs"></div>
   <div class="quien"><span id="quien">…</span><button id="salir">Salir</button></div>
 </header>
 
@@ -27,34 +24,60 @@ import { exigirSesion, salir } from "./js/auth.js?v=1";
 import * as inscripcion from "./js/inscripcion.js?v=1";
 import * as lector from "./js/lector.js?v=1";
 
+/* Las pestañas salen de CONFIG.LECTORES: agregar una tercera cuenta
+   de Yape es agregar un renglón allí, no tocar este archivo. */
+const LECTORES = window.CONFIG.LECTORES || [];
+
+const PESTANAS = [
+  { id: "ins", etiqueta: "INSCRIPCIONES", hash: "#inscripciones" },
+  ...LECTORES.map(l => ({
+    id: "yap:" + l.marca,
+    etiqueta: l.etiqueta || ("YAPE " + l.marca),
+    hash: "#yapes-" + l.marca.toLowerCase(),
+    marca: l.marca
+  }))
+];
+
 const vista = document.getElementById("vista");
+const barra = document.getElementById("tabs");
 let actual = null, perfil = null;
 
-async function ver(cual) {
-  if (actual === cual) return;
-  if (actual === "ins") inscripcion.desmontar();
-  if (actual === "yap") lector.desmontar();
-  actual = cual;
+barra.innerHTML = PESTANAS
+  .map(p => `<button data-id="${p.id}">${p.etiqueta}</button>`).join("");
 
-  document.getElementById("tabIns").classList.toggle("on", cual === "ins");
-  document.getElementById("tabYap").classList.toggle("on", cual === "yap");
-  location.hash = cual === "yap" ? "#yapes" : "#inscripciones";
-
-  if (cual === "yap") { vista.className = "yap"; lector.montar(vista); }
-  else { vista.className = ""; await inscripcion.montar(vista, perfil); }
+function porHash(h) {
+  return PESTANAS.find(p => p.hash === h) || PESTANAS[0];
 }
 
-document.getElementById("tabIns").onclick = () => ver("ins");
-document.getElementById("tabYap").onclick = () => ver("yap");
+async function ver(id) {
+  if (actual === id) return;
+  const p = PESTANAS.find(x => x.id === id) || PESTANAS[0];
+
+  if (actual === "ins") inscripcion.desmontar();
+  else if (actual) lector.desmontar();
+  actual = p.id;
+
+  barra.querySelectorAll("button").forEach(b =>
+    b.classList.toggle("on", b.dataset.id === p.id));
+  if (location.hash !== p.hash) location.hash = p.hash;
+
+  if (p.marca) { vista.className = "yap"; lector.montar(vista, p.marca); }
+  else         { vista.className = "";    await inscripcion.montar(vista, perfil); }
+}
+
+barra.onclick = e => {
+  const b = e.target.closest("button[data-id]");
+  if (b) ver(b.dataset.id);
+};
 document.getElementById("salir").onclick = () => salir();
-addEventListener("hashchange", () => ver(location.hash === "#yapes" ? "yap" : "ins"));
+addEventListener("hashchange", () => ver(porHash(location.hash).id));
 
 (async () => {
   perfil = await exigirSesion();
   if (!perfil) return;
   document.getElementById("quien").textContent =
     perfil.nombres + " · " + perfil.rol;
-  ver(location.hash === "#yapes" ? "yap" : "ins");
+  ver(porHash(location.hash).id);
 })();
 </script>
 </body>
