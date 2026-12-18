@@ -7,8 +7,8 @@
 
 import { listarCursos, listarAsesores, crearInscripcion, asociarComprobante,
          huellaDeImagen, leerArchivo, leerTextoYape,
-         soles, esc } from "./datos.js?v=202612181201";
-import { boletaHTML, descargarPDF } from "./pdf.js?v=202612181201";
+         soles, esc } from "./datos.js?v=202612181318";
+import { boletaHTML, descargarPDF } from "./pdf.js?v=202612181318";
 
 const SIN_ASESOR = "— Sin asesor (queda a mi nombre) —";
 let ASESORES = [];          /* se llena desde la tabla asesores */
