@@ -14,15 +14,14 @@ const SIN_ASESOR = "— Sin asesor (queda a mi nombre) —";
 let ASESORES = [];          /* se llena desde la tabla asesores */
 let CURSOS = [];
 let yo = null;
-let MARCA = null;           /* la marca del módulo abierto (EDUCA / IPSE) */
 
-function estadoInicial(marca) {
+function estadoInicial() {
   return {
     paso: 1, doc: "DNI Peruano", dni: "", nombres: "", apellidos: "", sexo: "", fnac: "",
     celular: "", correo: "", origen: "Otro", cual: "",
     dep: "", prov: "", dist: "", ciudad: "", dir: "",
     modalidad: "Presencial", sede: 1, curso: null, moduloInicio: "M1", precios: {},
-    asesor: SIN_ASESOR, marca: marca || "EDUCA", comprobante: "Boleta", metodo: "Yape",
+    asesor: SIN_ASESOR, marca: "EDUCA", comprobante: "Boleta", metodo: "Yape",
     forma: "Adelanto / libre", modAdelanto: "", montoAhora: "", enlace: "",
     estado: "Activo", archivo: null, huella: null, verif: null,
     inscripcionId: null, guardada: false
@@ -48,14 +47,8 @@ const totalCurso = () => {
   return modulosDe(c).reduce((s, m) => s + (E.precios[m] ?? c.precio / c.modulos), 0);
 };
 
-/* La marca sale de la pestaña (Inscripciones EDUCA / Inscripciones
-   IPSE), no de un botón: así los registros de cada institución
-   quedan separados. Cambiar de módulo arranca un formulario limpio;
-   volver al mismo módulo conserva lo que se estaba llenando. */
-export async function montar(caja, perfil, marca) {
+export async function montar(caja, perfil) {
   yo = perfil;
-  const m = marca || "EDUCA";
-  if (MARCA !== m) { MARCA = m; Object.assign(E, estadoInicial(m)); }
   caja.innerHTML = `
     <div class="shell">
       <aside class="lat" id="lateral"></aside>
@@ -220,11 +213,10 @@ function paso4() {
         <input class="pmod" data-m="${m}" value="${(E.precios[m] ?? pm).toFixed(2)}" style="width:76px;text-align:center;font-weight:600"></div>
       </div>`).join("")}</div></div>
   <b style="font-size:13.5px">🏢 Marca que emite la boleta</b>
-  <div class="mini" style="margin:3px 0 9px">Por defecto: <b>EDUCA</b>. Elige otra solo si se cobró con su número.</div>
-  <div class="rejilla chica" data-g="marca" style="margin-bottom:14px">
-    ${Object.keys(window.CONFIG.MARCAS).map(m =>
-      `<button class="pill ${E.marca === m ? "on" : ""}" data-v="${esc(m)}" style="border-radius:11px;padding:11px">
-        <b>${esc(m)}</b><div class="mini">RUC ${window.CONFIG.MARCAS[m].ruc} · BBB1</div></button>`).join("")}</div>
+  <div class="mini" style="margin:3px 0 9px">La fija el módulo: esta inscripción queda registrada en <b>${esc(E.marca)}</b>.</div>
+  <div class="rejilla chica" style="margin-bottom:14px">
+    <button class="pill on" type="button" style="border-radius:11px;padding:11px;cursor:default">
+      <b>${esc(E.marca)}</b><div class="mini">RUC ${esc((window.CONFIG.MARCAS[E.marca] || {}).ruc || "—")} · BBB1</div></button></div>
   <b style="font-size:13.5px">📄 Tipo de comprobante</b>
   <div class="rejilla chica" data-g="comprobante" style="margin:9px 0 13px">
     ${[["📋","Boleta","Con DNI del alumno"],["📄","Factura","Con RUC y razón social"],
@@ -340,8 +332,7 @@ async function guardarInscripcion() {
     direccion: [E.dir, E.dist, E.prov].filter(Boolean).join(", ") || null,
     curso_id: c ? c.id : null, curso_nombre: c ? c.nombre : "—",
     modalidad: E.modalidad, sede: E.modalidad === "Presencial" ? window.CONFIG.SEDES[E.sede] : "Virtual",
-    modulo_inicio: E.moduloInicio, total: totalCurso(),
-    asesor: E.asesor === SIN_ASESOR ? null : E.asesor,
+    modulo_inicio: E.moduloInicio, total: totalCurso(), asesor: E.asesor,
     marca: E.marca, comprobante: E.comprobante, metodo_pago: E.metodo,
     registrado_por: yo ? yo.id : null
   });
@@ -431,7 +422,7 @@ function revisarPaso(n) {
 
 /* Deja el asistente como recién abierto, para la siguiente venta. */
 function reiniciar() {
-  Object.assign(E, estadoInicial(MARCA));
+  Object.assign(E, estadoInicial());
   render();
   aviso("Listo para la siguiente inscripción.", "v");
 }
