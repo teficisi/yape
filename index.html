@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Educa · Ingresar</title>
-<link rel="stylesheet" href="css/estilos.css?v=202612171216">
-<script src="js/config.js?v=202612171216"></script>
+<link rel="stylesheet" href="css/estilos.css?v=202612181201">
+<script src="js/config.js?v=202612181201"></script>
 </head>
 <body>
 <div class="ingreso">
@@ -30,7 +30,7 @@
 </div>
 
 <script type="module">
-import { ingresar, perfilActual } from "./js/auth.js?v=202612171216";
+import { ingresar, perfilActual } from "./js/auth.js?v=202612181201";
 
 /* Si ya hay sesión, no hace falta volver a entrar */
 perfilActual().then(p => { if (p) location.replace("app.html"); });
