@@ -7,21 +7,22 @@
 
 import { listarCursos, listarAsesores, crearInscripcion, asociarComprobante,
          huellaDeImagen, leerArchivo, leerTextoYape,
-         soles, esc } from "./datos.js?v=202612171216";
-import { boletaHTML, descargarPDF } from "./pdf.js?v=202612171216";
+         soles, esc } from "./datos.js?v=202612181201";
+import { boletaHTML, descargarPDF } from "./pdf.js?v=202612181201";
 
 const SIN_ASESOR = "— Sin asesor (queda a mi nombre) —";
 let ASESORES = [];          /* se llena desde la tabla asesores */
 let CURSOS = [];
 let yo = null;
+let MARCA = null;           /* la marca del módulo abierto (EDUCA / IPSE) */
 
-function estadoInicial() {
+function estadoInicial(marca) {
   return {
     paso: 1, doc: "DNI Peruano", dni: "", nombres: "", apellidos: "", sexo: "", fnac: "",
     celular: "", correo: "", origen: "Otro", cual: "",
     dep: "", prov: "", dist: "", ciudad: "", dir: "",
     modalidad: "Presencial", sede: 1, curso: null, moduloInicio: "M1", precios: {},
-    asesor: SIN_ASESOR, marca: "EDUCA", comprobante: "Boleta", metodo: "Yape",
+    asesor: SIN_ASESOR, marca: marca || "EDUCA", comprobante: "Boleta", metodo: "Yape",
     forma: "Adelanto / libre", modAdelanto: "", montoAhora: "", enlace: "",
     estado: "Activo", archivo: null, huella: null, verif: null,
     inscripcionId: null, guardada: false
@@ -47,8 +48,14 @@ const totalCurso = () => {
   return modulosDe(c).reduce((s, m) => s + (E.precios[m] ?? c.precio / c.modulos), 0);
 };
 
-export async function montar(caja, perfil) {
+/* La marca sale de la pestaña (Inscripciones EDUCA / Inscripciones
+   IPSE), no de un botón: así los registros de cada institución
+   quedan separados. Cambiar de módulo arranca un formulario limpio;
+   volver al mismo módulo conserva lo que se estaba llenando. */
+export async function montar(caja, perfil, marca) {
   yo = perfil;
+  const m = marca || "EDUCA";
+  if (MARCA !== m) { MARCA = m; Object.assign(E, estadoInicial(m)); }
   caja.innerHTML = `
     <div class="shell">
       <aside class="lat" id="lateral"></aside>
@@ -333,7 +340,8 @@ async function guardarInscripcion() {
     direccion: [E.dir, E.dist, E.prov].filter(Boolean).join(", ") || null,
     curso_id: c ? c.id : null, curso_nombre: c ? c.nombre : "—",
     modalidad: E.modalidad, sede: E.modalidad === "Presencial" ? window.CONFIG.SEDES[E.sede] : "Virtual",
-    modulo_inicio: E.moduloInicio, total: totalCurso(), asesor: E.asesor,
+    modulo_inicio: E.moduloInicio, total: totalCurso(),
+    asesor: E.asesor === SIN_ASESOR ? null : E.asesor,
     marca: E.marca, comprobante: E.comprobante, metodo_pago: E.metodo,
     registrado_por: yo ? yo.id : null
   });
@@ -423,7 +431,7 @@ function revisarPaso(n) {
 
 /* Deja el asistente como recién abierto, para la siguiente venta. */
 function reiniciar() {
-  Object.assign(E, estadoInicial());
+  Object.assign(E, estadoInicial(MARCA));
   render();
   aviso("Listo para la siguiente inscripción.", "v");
 }
