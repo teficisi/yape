@@ -3,7 +3,7 @@
    Usa jsPDF, que app.html carga desde cdnjs.
    ============================================================ */
 
-import { soles } from "./datos.js?v=202612171216";
+import { soles } from "./datos.js?v=202612181201";
 
 export function enLetras(n) {
   const U = ["","UNO","DOS","TRES","CUATRO","CINCO","SEIS","SIETE","OCHO","NUEVE",
