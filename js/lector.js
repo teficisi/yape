@@ -5,7 +5,7 @@
    del comprobante, no una persona.
    ============================================================ */
 
-import { listarYapes, escucharYapes, soles, fechaHora, esc } from "./datos.js?v=202612171216";
+import { listarYapes, escucharYapes, soles, fechaHora, esc } from "./datos.js?v=202612181201";
 
 let desconectar = null;
 let marcaActual = null;
@@ -80,7 +80,7 @@ async function refrescar() {
       </div>
       <div class="mini" style="margin-top:4px">${esc(fechaHora(y.ocurrido_en))}${
         y.aplicado_a ? " · aplicado a " + esc(y.aplicado_a) +
-                       (y.aplicado_alumno ? " · " + esc(y.aplicado_alumno) : "") : ""}</div>
+                       (y.aplicado_asesor ? " · registrado por " + esc(y.aplicado_asesor) : "") : ""}</div>
       ${y.texto ? `<pre>${esc(y.texto)}</pre>` : ""}
     </div>`).join("")
     : `<div class="vacio">Todavía no ha llegado ninguna notificación${
