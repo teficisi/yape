@@ -2,7 +2,7 @@
    datos.js — Todo lo que habla con Supabase
    ============================================================ */
 
-import { sb } from "./auth.js?v=202612171216";
+import { sb } from "./auth.js?v=202612181201";
 
 export const ZONA = "-05:00";   /* Lima. Perú no cambia de hora. */
 
@@ -68,9 +68,10 @@ export async function crearInscripcion(datos) {
   return { id: data.id };
 }
 
-export async function listarInscripciones(limite) {
-  const { data, error } = await sb
-    .from("inscripciones").select("*")
+export async function listarInscripciones(limite, marca) {
+  let q = sb.from("inscripciones").select("*");
+  if (marca) q = q.eq("marca", marca);
+  const { data, error } = await q
     .order("creado_en", { ascending: false })
     .limit(limite || 100);
   if (error) return [];
