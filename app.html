@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Educa · Inscripciones y Yapes</title>
-<link rel="stylesheet" href="css/estilos.css?v=202612171216">
-<script src="js/config.js?v=202612171216"></script>
+<link rel="stylesheet" href="css/estilos.css?v=202612181201">
+<script src="js/config.js?v=202612181201"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
@@ -20,16 +20,26 @@
 <div id="vista"></div>
 
 <script type="module">
-import { exigirSesion, salir } from "./js/auth.js?v=202612171216";
-import * as inscripcion from "./js/inscripcion.js?v=202612171216";
-import * as lector from "./js/lector.js?v=202612171216";
+import { exigirSesion, salir } from "./js/auth.js?v=202612181201";
+import * as inscripcion from "./js/inscripcion.js?v=202612181201";
+import * as lector from "./js/lector.js?v=202612181201";
 
 /* Las pestañas salen de CONFIG.LECTORES: agregar una tercera cuenta
    de Yape es agregar un renglón allí, no tocar este archivo. */
 const LECTORES = window.CONFIG.LECTORES || [];
 
+/* Cada cuenta de LECTORES abre dos pestañas: su propio módulo de
+   inscripciones y su propia bandeja de Yapes. Las inscripciones de
+   una marca no se mezclan con las de la otra, pero las dos comparten
+   el mismo catálogo de cursos. Agregar una tercera cuenta en
+   config.js agrega sus dos pestañas solo. */
 const PESTANAS = [
-  { id: "ins", etiqueta: "INSCRIPCIONES", hash: "#inscripciones" },
+  ...LECTORES.map(l => ({
+    id: "ins:" + l.marca,
+    etiqueta: "Inscripciones " + l.marca,
+    hash: "#inscripciones-" + l.marca.toLowerCase(),
+    ins: l.marca
+  })),
   ...LECTORES.map(l => ({
     id: "yap:" + l.marca,
     etiqueta: l.etiqueta || ("YAPE " + l.marca),
@@ -53,7 +63,7 @@ async function ver(id) {
   if (actual === id) return;
   const p = PESTANAS.find(x => x.id === id) || PESTANAS[0];
 
-  if (actual === "ins") inscripcion.desmontar();
+  if (actual && actual.startsWith("ins:")) inscripcion.desmontar();
   else if (actual) lector.desmontar();
   actual = p.id;
 
@@ -62,7 +72,7 @@ async function ver(id) {
   if (location.hash !== p.hash) location.hash = p.hash;
 
   if (p.marca) { vista.className = "yap"; lector.montar(vista, p.marca); }
-  else         { vista.className = "";    await inscripcion.montar(vista, perfil); }
+  else         { vista.className = "";    await inscripcion.montar(vista, perfil, p.ins); }
 }
 
 barra.onclick = e => {
