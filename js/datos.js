@@ -2,7 +2,7 @@
    datos.js — Todo lo que habla con Supabase
    ============================================================ */
 
-import { sb } from "./auth.js?v=202612181201";
+import { sb } from "./auth.js?v=202612181318";
 
 export const ZONA = "-05:00";   /* Lima. Perú no cambia de hora. */
 
@@ -60,11 +60,12 @@ export async function crearInscripcion(datos) {
   const { data, error } = await sb
     .from("inscripciones").insert(datos).select("id").single();
 
-  if (error) {
-    if ((error.message || "").includes("inscripciones_una_por_curso"))
-      return { error: "Ese alumno ya tiene una matrícula en pie para este curso." };
-    return { error: "No se pudo guardar la inscripción. " + error.message };
-  }
+  /* No hay tope por curso: un alumno puede matricularse en el mismo
+     curso en EDUCA y en IPSE, o repetirlo. Lo que no se puede
+     repetir es el pago — de eso se encargan los dos candados de
+     `comprobantes` (la huella de la captura y el pago de Yape),
+     que valen para las dos marcas juntas. Ver sql/07. */
+  if (error) return { error: "No se pudo guardar la inscripción. " + error.message };
   return { id: data.id };
 }
 
