@@ -29,8 +29,8 @@ window.CONFIG = {
      Agregar una tercera es agregar un renglon aqui mas una fila en
      la tabla `cuentas` de Supabase. La web se acomoda sola. */
   LECTORES: [
-    { marca: "EDUCA", etiqueta: "YAPE EDUCA", telefono: "919739851" },
-    { marca: "IPSE",  etiqueta: "YAPE IPSE",  telefono: "916371126" }
+    { marca: "EDUCA", etiqueta: "Yape EDUCA", telefono: "919739851" },
+    { marca: "IPSE",  etiqueta: "Yape IPSE",  telefono: "916371126" }
   ],
 
   SEDES: [
